@@ -23,7 +23,6 @@ export default function BotonFlotante() {
 
       {isOpen && (
         <FormGasto
-          isOpen={isOpen}
           onClose={() => setIsOpen(false)}
           onSuccess={() => {
             setIsOpen(false);

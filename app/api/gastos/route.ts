@@ -61,6 +61,18 @@ export async function POST(request: Request) {
 
     const body = await request.json();
 
+    if (!body.categoria_id) {
+      return NextResponse.json({
+        success: false,
+        error: 'Debes elegir una categoría'
+      }, { status: 400 });
+    }
+
+    const metodoPago = body.metodo_pago || 'efectivo';
+    const esTarjeta = metodoPago === 'tarjeta';
+    // Todo gasto con tarjeta se considera pagado, salvo que se desmarque
+    const pagado = Boolean(body.pagado ?? esTarjeta);
+
     // Si es un gasto con cuotas
     if (body.cuotas && body.cuotas > 1) {
       const cuotasTotales = body.cuotas;
@@ -78,9 +90,10 @@ export async function POST(request: Request) {
           fecha: fechaCuota.toISOString().split('T')[0],
           descripcion: `${body.descripcion} (${i}/${cuotasTotales})`,
           monto: Math.round(montoCuota),
-          categoria_id: body.categoria_id || null,
-          metodo_pago: body.metodo_pago || 'efectivo',
-          pagado: i === 1 ? (body.pagado || false) : false,
+          categoria_id: body.categoria_id,
+          metodo_pago: metodoPago,
+          // Tarjeta: todas las cuotas; efectivo: solo la primera
+          pagado: esTarjeta || i === 1 ? pagado : false,
           es_cuota: true,
           cuota_numero: i,
           cuotas_totales: cuotasTotales,
@@ -110,9 +123,9 @@ export async function POST(request: Request) {
         fecha: body.fecha,
         descripcion: body.descripcion,
         monto: body.monto,
-        categoria_id: body.categoria_id || null,
-        metodo_pago: body.metodo_pago || 'efectivo',
-        pagado: body.pagado || false,
+        categoria_id: body.categoria_id,
+        metodo_pago: metodoPago,
+        pagado,
         es_cuota: false,
         usuario_id: user.id // <-- DINÁMICO Y SEGURO
       }])

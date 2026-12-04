@@ -39,20 +39,25 @@ export async function PUT(
     const { id } = await params;
     const body = await request.json();
     
-    const updateData: any = {
-      fecha: body.fecha,
-      descripcion: body.descripcion,
-      monto: parseFloat(body.monto),
-      metodo_pago: body.metodo_pago,
-      pagado: Boolean(body.pagado)
-    };
+    // Solo se actualizan los campos enviados (la edición rápida manda pocos)
+    const updateData: any = {};
+    if ('fecha' in body) updateData.fecha = body.fecha;
+    if ('descripcion' in body) updateData.descripcion = body.descripcion;
+    if ('monto' in body) updateData.monto = parseFloat(body.monto);
+    if ('metodo_pago' in body) updateData.metodo_pago = body.metodo_pago;
+    if ('pagado' in body) updateData.pagado = Boolean(body.pagado);
 
-    if (body.categoria_id && body.categoria_id !== '' && body.categoria_id !== 'null' && body.categoria_id !== 'undefined') {
-      updateData.categoria_id = parseInt(body.categoria_id);
-    } else {
-      updateData.categoria_id = null;
+    if ('categoria_id' in body) {
+      const categoriaId = parseInt(body.categoria_id);
+      if (Number.isNaN(categoriaId)) {
+        return NextResponse.json(
+          { success: false, error: 'Debes elegir una categoría' },
+          { status: 400 }
+        );
+      }
+      updateData.categoria_id = categoriaId;
     }
-    
+
     const { data, error } = await supabase.from('gastos')
       .update(updateData)
       .eq('id', id)

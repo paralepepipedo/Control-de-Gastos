@@ -3,7 +3,7 @@
 import { useEffect, useState, Fragment } from "react";
 import { formatCurrency, formatNombrePeriodo, formatDate } from "@/lib/utils";
 import Button from "@/components/ui/Button";
-import Input from "@/components/ui/Input";
+import FormGasto, { DatosGasto } from "@/components/gastos/FormGasto";
 import { toast, confirmar, GASTOS_ACTUALIZADOS } from "@/lib/notify";
 
 export default function GastosPage() {
@@ -17,21 +17,12 @@ export default function GastosPage() {
   const [loading, setLoading] = useState(true);
   const [proximoPago, setProximoPago] = useState<any>(null);
   const [modalAgregar, setModalAgregar] = useState(false);
-  const [modalEditar, setModalEditar] = useState(false);
   const [gastoEditar, setGastoEditar] = useState<any>(null);
   const [filtroCategoria, setFiltroCategoria] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("todos");
   const [verSoloTarjeta, setVerSoloTarjeta] = useState(false);
   const [verSoloEfectivo, setVerSoloEfectivo] = useState(false);
-  const [nuevoGasto, setNuevoGasto] = useState({
-    fecha: new Date().toISOString().split("T")[0],
-    descripcion: "",
-    monto: "",
-    categoria_id: "",
-    metodo_pago: "efectivo",
-    pagado: false,
-    cuotas: 1,
-  });
+  const [valoresNuevo, setValoresNuevo] = useState<Partial<DatosGasto>>();
   const [modalDuplicados, setModalDuplicados] = useState(false);
   const [duplicados, setDuplicados] = useState<{[key: string]: any[]}>({});
   const [gruposExpandidos, setGruposExpandidos] = useState<{[key: string]: boolean}>({});
@@ -197,85 +188,17 @@ export default function GastosPage() {
     }
   };
 
-  const agregarGasto = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    try {
-      const response = await fetch("/api/gastos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...nuevoGasto,
-          monto: parseFloat(nuevoGasto.monto),
-          categoria_id: nuevoGasto.categoria_id || null,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (result.success) {
-        toast.success("✅ Gasto agregado");
-        setModalAgregar(false);
-        setNuevoGasto({
-          fecha: new Date().toISOString().split("T")[0],
-          descripcion: "",
-          monto: "",
-          categoria_id: "",
-          metodo_pago: "efectivo",
-          pagado: false,
-          cuotas: 1,
-        });
-        cargarGastos(true);
-        cargarProvisionTotal();
-        cargarSaldoFondos();
-      } else {
-        toast.error(`❌ Error: ${result.error}`);
-      }
-    } catch (error) {
-      toast.error("Error al agregar gasto");
-    }
+  const cerrarFormulario = () => {
+    setModalAgregar(false);
+    setValoresNuevo(undefined);
+    setGastoEditar(null);
   };
 
-  const abrirModalEditar = (gasto: any) => {
-    setGastoEditar({
-      ...gasto,
-      fecha: gasto.fecha.split("T")[0],
-      categoria_id: gasto.categoria_id || "",
-    });
-    setModalEditar(true);
-  };
-
-  const guardarEdicion = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    try {
-      const response = await fetch(`/api/gastos/${gastoEditar.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fecha: gastoEditar.fecha,
-          descripcion: gastoEditar.descripcion,
-          monto: parseFloat(gastoEditar.monto),
-          categoria_id: gastoEditar.categoria_id || null,
-          metodo_pago: gastoEditar.metodo_pago,
-          pagado: gastoEditar.pagado,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (result.success) {
-        toast.success("✅ Gasto actualizado");
-        setModalEditar(false);
-        cargarGastos(true);
-        cargarProvisionTotal();
-        cargarSaldoFondos();
-      } else {
-        toast.error(`❌ Error: ${result.error}`);
-      }
-    } catch (error) {
-      toast.error("Error al actualizar gasto");
-    }
+  const alGuardarGasto = () => {
+    cerrarFormulario();
+    cargarGastos(true);
+    cargarProvisionTotal();
+    cargarSaldoFondos();
   };
 
   const togglePagado = async (id: number, pagadoActual: boolean) => {
@@ -574,8 +497,7 @@ export default function GastosPage() {
             {(resumenProvisiones?.resumen.tc_por_pagar || 0) !== 0 && (
               <button
                 onClick={() => {
-                  setNuevoGasto({
-                    ...nuevoGasto,
+                  setValoresNuevo({
                     descripcion: "TC Itau pago",
                     monto: (
                       resumenProvisiones?.resumen.tc_por_pagar || 0
@@ -933,7 +855,7 @@ export default function GastosPage() {
                         <td className="p-3 text-center">
                           <div className="flex gap-1 justify-center">
                             <button
-                              onClick={() => abrirModalEditar(gasto)}
+                              onClick={() => setGastoEditar(gasto)}
                               className="text-blue-600 hover:bg-blue-50 p-1.5 rounded"
                               title="Editar"
                             >
@@ -1062,7 +984,7 @@ export default function GastosPage() {
 
                     <div className="flex gap-2 pt-3 border-t">
                       <button
-                        onClick={() => abrirModalEditar(gasto)}
+                        onClick={() => setGastoEditar(gasto)}
                         className="flex-1 bg-blue-50 text-blue-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-blue-100"
                       >
                         ✏️ Editar
@@ -1090,312 +1012,14 @@ export default function GastosPage() {
         </>
       )}
 
-      {/* Modal Agregar */}
-      {modalAgregar && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">+ Nuevo Gasto</h2>
-
-            <form onSubmit={agregarGasto} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Fecha *
-                </label>
-                <Input
-                  type="date"
-                  required
-                  value={nuevoGasto.fecha}
-                  onChange={(e) =>
-                    setNuevoGasto({ ...nuevoGasto, fecha: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Descripción *
-                </label>
-                <Input
-                  type="text"
-                  required
-                  value={nuevoGasto.descripcion}
-                  onChange={(e) =>
-                    setNuevoGasto({
-                      ...nuevoGasto,
-                      descripcion: e.target.value,
-                    })
-                  }
-                  placeholder="Ej: Supermercado, Combustible, etc."
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Monto *
-                </label>
-                <Input
-                  type="number"
-                  required
-                  value={nuevoGasto.monto}
-                  onChange={(e) =>
-                    setNuevoGasto({ ...nuevoGasto, monto: e.target.value })
-                  }
-                  placeholder="0"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">Cuotas</label>
-                <select
-                  value={nuevoGasto.cuotas}
-                  onChange={(e) =>
-                    setNuevoGasto({
-                      ...nuevoGasto,
-                      cuotas: parseInt(e.target.value),
-                    })
-                  }
-                  className="w-full border rounded px-3 py-2"
-                >
-                  <option value={1}>Sin cuotas (pago único)</option>
-                  <option value={2}>2 cuotas</option>
-                  <option value={3}>3 cuotas</option>
-                  <option value={4}>4 cuotas</option>
-                  <option value={5}>5 cuotas</option>
-                  <option value={6}>6 cuotas</option>
-                  <option value={7}>7 cuotas</option>
-                  <option value={8}>8 cuotas</option>
-                  <option value={9}>9 cuotas</option>
-                  <option value={10}>10 cuotas</option>
-                  <option value={11}>11 cuotas</option>
-                  <option value={12}>12 cuotas</option>
-                  <option value={18}>18 cuotas</option>
-                  <option value={24}>24 cuotas</option>
-                </select>
-                {nuevoGasto.cuotas > 1 && (
-                  <p className="text-xs text-gray-600 mt-1">
-                    Se crearán {nuevoGasto.cuotas} cuotas de{" "}
-                    {formatCurrency(
-                      parseFloat(nuevoGasto.monto || "0") / nuevoGasto.cuotas
-                    )}{" "}
-                    cada una
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Categoría
-                </label>
-                <select
-                  value={nuevoGasto.categoria_id}
-                  onChange={(e) =>
-                    setNuevoGasto({
-                      ...nuevoGasto,
-                      categoria_id: e.target.value,
-                    })
-                  }
-                  className="w-full border rounded px-3 py-2"
-                >
-                  <option value="">Sin categoría</option>
-                  {categorias.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.icono} {cat.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Método de Pago *
-                </label>
-                <select
-                  value={nuevoGasto.metodo_pago}
-                  onChange={(e) =>
-                    setNuevoGasto({
-                      ...nuevoGasto,
-                      metodo_pago: e.target.value,
-                    })
-                  }
-                  className="w-full border rounded px-3 py-2"
-                  required
-                >
-                  <option value="efectivo">Efectivo</option>
-                  <option value="tarjeta">Tarjeta</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={nuevoGasto.pagado}
-                    onChange={(e) =>
-                      setNuevoGasto({
-                        ...nuevoGasto,
-                        pagado: e.target.checked,
-                      })
-                    }
-                    className="w-4 h-4"
-                  />
-                  <span className="text-sm font-medium">
-                    Marcar como pagado
-                  </span>
-                </label>
-              </div>
-
-              <div className="flex gap-2 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setModalAgregar(false)}
-                  className="flex-1"
-                >
-                  Cancelar
-                </Button>
-                <Button type="submit" className="flex-1">
-                  💾 Guardar
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Modal Editar */}
-      {modalEditar && gastoEditar && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-bold mb-4">✏️ Editar Gasto</h2>
-
-            <form onSubmit={guardarEdicion} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Fecha *
-                </label>
-                <Input
-                  type="date"
-                  required
-                  value={gastoEditar.fecha}
-                  onChange={(e) =>
-                    setGastoEditar({
-                      ...gastoEditar,
-                      fecha: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Descripción *
-                </label>
-                <Input
-                  type="text"
-                  required
-                  value={gastoEditar.descripcion}
-                  onChange={(e) =>
-                    setGastoEditar({
-                      ...gastoEditar,
-                      descripcion: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Monto *
-                </label>
-                <Input
-                  type="number"
-                  required
-                  value={gastoEditar.monto}
-                  onChange={(e) =>
-                    setGastoEditar({
-                      ...gastoEditar,
-                      monto: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Categoría
-                </label>
-                <select
-                  value={gastoEditar.categoria_id}
-                  onChange={(e) =>
-                    setGastoEditar({
-                      ...gastoEditar,
-                      categoria_id: e.target.value,
-                    })
-                  }
-                  className="w-full border rounded px-3 py-2"
-                >
-                  <option value="">Sin categoría</option>
-                  {categorias.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.icono} {cat.nombre}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">
-                  Método de Pago *
-                </label>
-                <select
-                  value={gastoEditar.metodo_pago}
-                  onChange={(e) =>
-                    setGastoEditar({
-                      ...gastoEditar,
-                      metodo_pago: e.target.value,
-                    })
-                  }
-                  className="w-full border rounded px-3 py-2"
-                  required
-                >
-                  <option value="efectivo">Efectivo</option>
-                  <option value="tarjeta">Tarjeta</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={gastoEditar.pagado}
-                    onChange={(e) =>
-                      setGastoEditar({
-                        ...gastoEditar,
-                        pagado: e.target.checked,
-                      })
-                    }
-                    className="w-4 h-4"
-                  />
-                  <span className="text-sm font-medium">Pagado</span>
-                </label>
-              </div>
-
-              <div className="flex gap-2 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setModalEditar(false)}
-                  className="flex-1"
-                >
-                  Cancelar
-                </Button>
-                <Button type="submit" className="flex-1">
-                  💾 Guardar
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {/* Modal Agregar / Editar */}
+      {(modalAgregar || gastoEditar) && (
+        <FormGasto
+          gasto={gastoEditar}
+          valoresIniciales={valoresNuevo}
+          onClose={cerrarFormulario}
+          onSuccess={alGuardarGasto}
+        />
       )}
 
       {/* Modal Duplicados */}
