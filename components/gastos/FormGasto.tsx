@@ -48,8 +48,8 @@ export default function FormGasto({ onClose, onSuccess, gasto, valoresIniciales 
           descripcion: "",
           monto: "",
           categoria_id: "",
-          metodo_pago: "efectivo",
-          pagado: false,
+          metodo_pago: "tarjeta",
+          pagado: true,
           ...valoresIniciales,
         }
   );
