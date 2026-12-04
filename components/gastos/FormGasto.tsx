@@ -172,6 +172,27 @@ export default function FormGasto({ onClose, onSuccess, gasto, valoresIniciales 
     );
   };
 
+  // Cuadro compacto: todas las categorías deben verse a la vez
+  const botonCategoria = (cat: any, fondo: string) => {
+    const activa = String(cat.id) === datos.categoria_id;
+    return (
+      <button
+        key={cat.id}
+        type="button"
+        onClick={() => elegirCategoria(String(cat.id))}
+        aria-pressed={activa}
+        className={`min-h-[56px] min-w-0 flex flex-col items-center justify-center gap-0.5 px-0 py-1 rounded-xl border-2 transition-colors ${
+          activa ? "border-blue-600 bg-blue-600 text-white" : `border-transparent text-gray-700 hover:border-blue-300 ${fondo}`
+        }`}
+      >
+        <span className="text-xl leading-none" aria-hidden="true">{cat.icono}</span>
+        <span className="text-[clamp(9px,2.6vw,11px)] md:text-[11px] tracking-tight leading-tight text-center break-words max-w-full">
+          {cat.nombre}
+        </span>
+      </button>
+    );
+  };
+
   const avisoSinCategorias = !cargandoCategorias && categorias.length === 0 && (
     <p className="text-sm text-gray-600">
       No hay categorías. Crea una en la sección Categorías.
@@ -185,39 +206,25 @@ export default function FormGasto({ onClose, onSuccess, gasto, valoresIniciales 
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-gasto"
-        className="bg-white rounded-2xl shadow-xl w-full max-w-md md:max-w-3xl max-h-[94vh] flex overflow-hidden"
+        className="bg-white rounded-2xl shadow-xl w-full max-w-md md:max-w-3xl lg:max-w-4xl max-h-[96vh] flex overflow-hidden"
       >
-        {/* PC: categorías en columna a la izquierda */}
+        {/* PC: categorías a la izquierda */}
         <aside
-          className={`hidden md:flex md:flex-col w-64 shrink-0 gap-1 p-4 overflow-y-auto ${
+          className={`hidden md:block w-[340px] lg:w-[440px] shrink-0 p-3 overflow-y-auto ${
             faltaCategoria ? "bg-red-50 ring-2 ring-inset ring-red-500" : "bg-gray-100"
           }`}
         >
-          <p className={`text-sm font-bold mb-1 ${faltaCategoria ? "text-red-700" : "text-gray-700"}`}>
+          <p className={`text-sm font-bold mb-2 ${faltaCategoria ? "text-red-700" : "text-gray-700"}`}>
             {faltaCategoria ? "Elige una categoría" : "Categorías"}
           </p>
-          {categorias.map((cat) => {
-            const activa = String(cat.id) === datos.categoria_id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => elegirCategoria(String(cat.id))}
-                aria-pressed={activa}
-                className={`shrink-0 min-h-[44px] flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors ${
-                  activa ? "bg-blue-600 text-white" : "bg-white text-gray-700 hover:bg-blue-50"
-                }`}
-              >
-                <span className="text-lg" aria-hidden="true">{cat.icono}</span>
-                <span>{cat.nombre}</span>
-              </button>
-            );
-          })}
+          <div className="grid grid-cols-3 lg:grid-cols-4 gap-1.5">
+            {categorias.map((cat) => botonCategoria(cat, "bg-white"))}
+          </div>
           {avisoSinCategorias}
         </aside>
 
         <div className="flex-1 min-w-0 flex flex-col min-h-0">
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6 space-y-3">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 md:p-5 space-y-2.5 md:space-y-3">
             <h2 id="titulo-gasto" className="text-xl font-bold">
               {editando ? "Editar gasto" : "Nuevo gasto"}
             </h2>
@@ -323,26 +330,8 @@ export default function FormGasto({ onClose, onSuccess, gasto, valoresIniciales 
               <p className={`text-sm font-semibold mb-1 ${faltaCategoria ? "text-red-700" : "text-gray-600"}`}>
                 {faltaCategoria ? "Elige una categoría" : "Categoría *"}
               </p>
-              <div className="grid grid-cols-4 gap-1.5">
-                {categorias.map((cat) => {
-                  const activa = String(cat.id) === datos.categoria_id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => elegirCategoria(String(cat.id))}
-                      aria-pressed={activa}
-                      className={`min-h-[70px] min-w-0 flex flex-col items-center justify-center gap-1 px-0 py-1 rounded-xl border-2 transition-colors ${
-                        activa ? "border-blue-600 bg-blue-50 text-blue-700" : "border-gray-50 bg-gray-50 text-gray-700"
-                      }`}
-                    >
-                      <span className="text-2xl leading-none" aria-hidden="true">{cat.icono}</span>
-                      <span className="text-[clamp(9.5px,2.8vw,11px)] tracking-tight leading-tight text-center break-words max-w-full">
-                        {cat.nombre}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="grid grid-cols-4 gap-1">
+                {categorias.map((cat) => botonCategoria(cat, "bg-gray-100"))}
               </div>
               {avisoSinCategorias}
             </div>
@@ -375,7 +364,7 @@ export default function FormGasto({ onClose, onSuccess, gasto, valoresIniciales 
             </p>
           </div>
 
-          <div className="flex gap-2 p-4 md:px-6 border-t">
+          <div className="flex gap-2 p-3 md:px-5 border-t">
             <Button type="button" variant="outline" onClick={onClose} className="flex-1 h-12">
               Cancelar
             </Button>
